@@ -1,0 +1,34 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+**Kosher Radio**: an Android radio player with a fixed, built-in list of speech stations: the BBC's national speech stations (BBC News live audio from BBC Sounds (`bbc_sounds_news`), Radio 4, 4 Extra, 5 Live, World Service, World Service News), LBC, LBC London, LBC News, GB News, Times Radio, Talk, and American news and talk: NPR, WNYC, WTOP, Fox News Radio, Bloomberg Radio, C-SPAN Radio, WABC, WGN, KFI (21 in all). The American streams were checked from GitHub's US servers; some (iHeart's KFI especially) may refuse listeners outside the US. Talk and news only. Also podcasts from a fixed list, in groups: latest news in a few minutes (NPR News Now and ABC News Update, both hourly; Times Radio News Briefing; Bloomberg News Now), BBC news podcasts (Newscast, Global News Podcast, ...), American (Up First, NPR Politics, Fox News Rundown, Reuters World News). By design: no pictures, no video, no links, no browsing; only listening to regular stations. Made to work on small keypad phones too (about 320×403 dp).
+
+Native Java with AndroidX Media3 (ExoPlayer + MediaSessionService), not Kivy: it keeps playing with the screen off and shows the usual media notification.
+
+## Kosher Music (music/)
+
+`music/` holds a second, separate app: **Kosher Music**, Jewish music live streams. Its own Gradle project, package, key, workflow (`build-music.yml`) and release (`music-apk-latest`); see `music/CLAUDE.md`. The radio's build ignores `music/`.
+
+## Files (app/src/main/java/org/kosherradio)
+
+- `Stations.java` (no Android): the station list. Each station has several addresses, tried in turn. BBC: the worldwide (`ww`) Akamai HLS addresses; the first keeps 6 hours (pause, rewind, start of programme; its 216 KB playlist comes gzipped, about 9 KB every 6 s), `.norewind` (30 s) only as fallback (the `uk` ones refuse listeners outside the UK). Only news and talk stations.
+- `Podcasts.java`: the podcast list (fixed BBC feed addresses) and feed reading: only episode title, date, length and the audio file are kept (no pictures, descriptions or links). A feed is read only as far as its newest 100 episodes (some have 5000) and saved in the app's own small format, `files/feeds/<id>.tsv` (refreshed when a podcast is opened, if over 20 min old).
+- `Schedule.java`: BBC programme times (rms.api.bbc.co.uk broadcasts/poll + ess.api.bbci.co.uk schedules) for "start of the programme" and the programme title.
+- `RadioService.java`: the player in the background. A request carries only an id (`onAddMediaItems`/`onSetMediaItems` look the address up: a station, or an episode that is in a saved feed), so nothing outside the lists can be played. Custom commands: HOUR (start of the hour being heard; again right at it: the hour before), START (start of the programme: the BBC programme at the position being heard, from the stream's clock time (EXT-X-PROGRAM-DATE-TIME) and the schedule, 3 s early; pressed again at the start, the programme before; no schedule: top of the hour), LIVE, INFO (programme title + clock time for the screen). Podcast positions saved in prefs (`pos:`/`done:` + url). On an error it tries the station's next address; after all of them, waits 5 s and tries again, up to 4 rounds.
+- `RadioActivity.java`: the one screen: Radio / Podcasts tabs at the top; one player card (station or podcast, programme or episode title, state, slider, icon buttons Start (a choice: start of the programme or of the hour, with their times; podcasts: start of the episode), back 30 s, round Play/Pause, forward 30 s, and Live for radio or Speed for podcasts; icons in `res/drawable`); the list. No volume buttons on screen (the phone's keys, or 4/6). Keys: up/down or 2/8 move, 1/3 previous/next group, OK/5 plays, 0 pause/play, 7/9 back/forward 30 s, * start of programme, # live, 4/6 volume, Back goes up a level then leaves it playing. Hide or move stations: the last row of the Radio tab opens an edit list (✓ shown / ✗ hidden; choosing one offers Show/Hide, Move up/down/top/bottom; keys 1/3 move the selected one, Back leaves); prefs `order` and `hidden` (ids with commas). With an order of their own the groups become one "Stations" list; stations added later go at the end.
+- Rewind on non-BBC stations: their servers keep no past audio, so `Recorder.java` records the plain (mp3/aac) stream on the phone while it plays (`cacheDir/rec-<id>.bin`, up to 3 hours, one station at a time, deleted when another station starts) and `RecordingDataSource.java` plays from that file (`rec://<id>?b=<byte>`), so pause, back/forward, the slider, start of the hour (or when listening began) and Live (the end of the recording) work. Byte↔time from the bitrate (icy-br, or measured). HLS-only stations (WGN) can only pause (`Stations.recorded()`).
+- Start of the hour on BBC was ~30 s early: the BBC streams' clock (PDT) runs ahead of what is heard, so `RadioService.BBC_CLOCK_AHEAD_MS` (27 s) is taken off; it still lands about 3 s early on purpose.
+- BBC News live: the TV channel is video only, but BBC Sounds' "Live News" audio station (`bbc_sounds_news`, worldwide syndication HLS) is in the list. "Sunday with Laura Kuenssberg" has no podcast; its audio version goes out live on that station (Sundays 09:00 UK), so it can be heard live or within 6 hours with Start. Its on-demand copies are only reachable through the BBC's mediaselector, which says it is part of iPlayer's content protection: not used.
+- `Downloads.java`: podcast episodes saved for offline listening, through Android's DownloadManager into the app's external files folder (`episodes/`); what each one is kept in prefs (`downloads`), so the Podcasts tab lists them under "Downloaded". A downloaded episode plays from the phone (the internet address is the fallback).
+- Player screen extras: a slider with times (podcasts, and the 6-hour BBC window, shown as time behind live), speed 1×–2× for podcasts (kept in prefs `speed`), and choosing an episode offers Play / Download / Delete download.
+
+## Checking the stations
+
+`tools/probe_streams.py` tries every address in `Stations.java` (follows HLS playlists to real audio) and every podcast feed in `Podcasts.java`. Each build runs it and attaches `stations-check.txt` to the release.
+
+## Building
+
+Every push (any branch) runs `.github/workflows/build-apk.yml`: station check, then `gradle assembleRelease`. From `main`, the signed APK replaces the `apk-latest` release: https://github.com/Vibe-coder-12/kosher-radio/releases/download/apk-latest/KosherRadio.apk. A failed build's log goes to the `build-log` branch. The signing key must never be in git: it is the repository secret `SIGNING_KEY` ("password:base64 of the .jks"), so each APK installs over the last. Without the secret the APK gets a debug key and is not released.
