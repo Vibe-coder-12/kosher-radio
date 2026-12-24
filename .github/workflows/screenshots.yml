@@ -1,0 +1,49 @@
+# Takes pictures of the real app on an Android emulator at the Qin F21 Pro's size (480x640, 240 dpi)
+# and puts them on the "screenshots" pre-release. Run by hand.
+name: Screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/screenshots.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build the APK (debug key)
+        run: gradle --no-daemon assembleRelease -q
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the app and take pictures
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          disable-animations: true
+          script: bash tools/screenshots.sh
+      - name: Put the pictures on the screenshots release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la shots || exit 0
+          gh release delete screenshots -y --cleanup-tag || true
+          gh release create screenshots shots/* --title "Screenshots" --prerelease --target "${{ github.sha }}" --notes "Pictures of the app on an emulator."
