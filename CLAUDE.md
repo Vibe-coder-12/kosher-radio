@@ -8,10 +8,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Native Java with AndroidX Media3 (ExoPlayer + MediaSessionService), not Kivy: it keeps playing with the screen off and shows the usual media notification.
 
-## Kosher Music (music/)
-
-`music/` holds a second, separate app: **Kosher Music**, Jewish music live streams. Its own Gradle project, package, key, workflow (`build-music.yml`) and release (`music-apk-latest`); see `music/CLAUDE.md`. The radio's build ignores `music/`.
-
 ## Files (app/src/main/java/org/kosherradio)
 
 - `Stations.java` (no Android): the station list. Each station has several addresses, tried in turn. BBC: the worldwide (`ww`) Akamai HLS addresses; the first keeps 6 hours (pause, rewind, start of programme; its 216 KB playlist comes gzipped, about 9 KB every 6 s), `.norewind` (30 s) only as fallback (the `uk` ones refuse listeners outside the UK). Only news and talk stations.
