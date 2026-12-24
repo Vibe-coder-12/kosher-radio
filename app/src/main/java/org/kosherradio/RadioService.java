@@ -4,6 +4,7 @@ import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -19,7 +20,11 @@ import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.Timeline;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.Renderer;
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector;
+import androidx.media3.exoplayer.video.VideoRendererEventListener;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 import androidx.media3.session.SessionCommand;
@@ -84,7 +89,15 @@ public class RadioService extends MediaSessionService {
     public void onCreate() {
         super.onCreate();
         prefs = getSharedPreferences("radio", MODE_PRIVATE);
-        player = new ExoPlayer.Builder(this)
+        // No video renderer at all: a stream that also carries pictures (i24NEWS) plays its sound only.
+        DefaultRenderersFactory renderers = new DefaultRenderersFactory(this) {
+            @Override
+            protected void buildVideoRenderers(Context context, int mode, MediaCodecSelector selector,
+                    boolean fallback, Handler handler, VideoRendererEventListener listener,
+                    long joining, ArrayList<Renderer> out) {
+            }
+        };
+        player = new ExoPlayer.Builder(this, renderers)
                 .setAudioAttributes(new AudioAttributes.Builder()
                         .setUsage(C.USAGE_MEDIA)
                         .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
@@ -95,6 +108,10 @@ public class RadioService extends MediaSessionService {
                 .setSeekForwardIncrementMs(SEEK_MS)
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(new RecordingDataSource.Factory(this)))
                 .build();
+        player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+                .setTrackTypeDisabled(C.TRACK_TYPE_IMAGE, true)
+                .build());
         player.addListener(new Player.Listener() {
             @Override
             public void onPlayerError(@NonNull PlaybackException error) {

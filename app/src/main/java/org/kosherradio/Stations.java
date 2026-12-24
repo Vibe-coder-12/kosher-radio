@@ -97,6 +97,10 @@ public final class Stations {
             other("talk", "Talk", TALK,
                     "https://talk.live.stream.broadcasting.news/stream",
                     "https://talk.live.stream.broadcasting.news/stream-mp3"),
+            // i24NEWS English: its "radio" stream is the TV channel (H.264 + AAC); the player has no
+            // video renderer and video tracks are switched off, so only the sound is heard. HLS: pause only.
+            other("i24", "i24NEWS (English)", TALK,
+                    "https://i24newsenglishradio-cdn.encoders.immergo.tv/master.m3u8"),
 
             other("npr", "NPR", US,
                     "https://npr-ice.streamguys1.com/live.mp3",
