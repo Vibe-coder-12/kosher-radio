@@ -47,3 +47,4 @@ jobs:
           ls -la shots || exit 0
           gh release delete screenshots -y --cleanup-tag || true
           gh release create screenshots shots/* --title "Screenshots" --prerelease --target "${{ github.sha }}" --notes "Pictures of the app on an emulator."
+          ls -la shots
