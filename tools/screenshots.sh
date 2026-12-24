@@ -13,7 +13,7 @@ shot() { adb exec-out screencap -p > "shots/$1.png"; }
 key() { adb shell input keyevent "$@"; sleep 0.4; }
 shot 1-start
 # From the first station (BBC News) down to i24NEWS: 5 BBC, then LBC, LBC London, LBC News, GB News, Times, Talk, i24NEWS
-for i in $(seq 1 12); do key KEYCODE_8; done
+for i in $(seq 1 13); do key KEYCODE_8; done
 sleep 1
 shot 2-list-with-i24
 key KEYCODE_5
