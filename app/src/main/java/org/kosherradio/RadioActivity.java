@@ -14,6 +14,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.media.AudioManager;
+import android.net.ConnectivityManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -379,6 +380,10 @@ public class RadioActivity extends Activity {
             editMenu(((EditRow) r).station);
         } else if (r instanceof Stations.Station) {
             Stations.Station s = (Stations.Station) r;
+            if (Stations.HEAVY.contains(s.id) && !s.id.equals(playingId())) {
+                heavyWarning(s);
+                return;
+            }
             prefs.edit().putString("last", s.id).apply();
             play(s.id);
         } else if (r instanceof Podcasts.Podcast) {
@@ -386,6 +391,29 @@ public class RadioActivity extends Activity {
         } else if (r instanceof Podcasts.Episode) {
             episodeMenu((Podcasts.Episode) r);
         }
+    }
+
+    /** i24NEWS comes with its TV picture (never shown), so it uses about 300 MB an hour. */
+    private void heavyWarning(Stations.Station s) {
+        boolean mobile = false;
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            mobile = cm != null && cm.isActiveNetworkMetered();
+        } catch (Exception ignored) {
+        }
+        String msg = "This station is sent together with its TV picture. The app plays only the sound, "
+                + "but the phone still downloads the picture: up to about 300 MB an hour, "
+                + "about 5 times more than other stations.\n\nBest used on Wi-Fi only."
+                + (mobile ? "\n\nYou are not on Wi-Fi now." : "");
+        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(s.name + ": uses a lot of data")
+                .setMessage(msg)
+                .setPositiveButton("Play", (d, w) -> {
+                    prefs.edit().putString("last", s.id).apply();
+                    play(s.id);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void playEpisode(Podcasts.Episode e) {

@@ -66,6 +66,9 @@ public final class Stations {
         return new Station(id, name, group, null, addresses);
     }
 
+    /** Stations that use a lot of data: a warning is shown each time one is chosen. */
+    public static final List<String> HEAVY = Collections.singletonList("i24");
+
     public static final List<Station> ALL = Collections.unmodifiableList(Arrays.asList(
             bbc("bbcnews", "BBC News (live)", BBC, "53367543", "bbc_sounds_news"),
             bbc("bbc4", "BBC Radio 4", BBC, "55057080", "bbc_radio_fourfm"),
