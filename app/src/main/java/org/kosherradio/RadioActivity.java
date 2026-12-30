@@ -7,6 +7,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -225,6 +226,13 @@ public class RadioActivity extends Activity {
         list.setOnItemClickListener((p, v, pos, id) -> choose(rows.get(pos)));
         root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1f));
         setContentView(root);
+
+        // On keypad phones the system navigation bar wastes space: the physical keys do the same thing
+        if (getResources().getConfiguration().keyboard == Configuration.KEYBOARD_12KEY) {
+            getWindow().getDecorView().setSystemUiVisibility(
+                getWindow().getDecorView().getSystemUiVisibility()
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        }
 
         show(Mode.RADIO, null);
         Stations.Station last = Stations.byId(prefs.getString("last", ""));
